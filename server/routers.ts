@@ -78,9 +78,15 @@ export const appRouter = router({
   }),
 
   // ============================================================================
-  // ONBOARDING (Placeholder - será expandido na Fase 2)
+  // ONBOARDING (Fase 2 - Inteligente com IA)
   // ============================================================================
   onboarding: router({
+    getQuestions: protectedProcedure
+      .input(z.object({ stepNumber: z.number().optional() }))
+      .query(async ({ ctx, input }) => {
+        return await db.getOnboardingQuestions(input.stepNumber);
+      }),
+
     getResponses: protectedProcedure
       .input(z.object({ organizationId: z.number() }))
       .query(async ({ ctx, input }) => {
@@ -116,6 +122,66 @@ export const appRouter = router({
         });
 
         return { success: true };
+      }),
+
+    classifyOrganization: protectedProcedure
+      .input(z.object({ organizationId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const org = await db.getOrganizationById(input.organizationId);
+        if (!org || org.userId !== ctx.user.id) {
+          throw new Error("Unauthorized");
+        }
+
+        const responses = await db.getOnboardingResponses(input.organizationId);
+        if (responses.length === 0) {
+          throw new Error("No responses found");
+        }
+
+        const aiModule = await import("./onboarding-ai");
+        const classification = await aiModule.classifyOrganization(responses);
+        const contextAnalysis = await aiModule.analyzeContext(responses);
+        const recommendations = await aiModule.generateRecommendations(
+          classification,
+          contextAnalysis,
+          org.name
+        );
+
+        await db.saveOnboardingClassification({
+          organizationId: input.organizationId,
+          classification: classification.classification,
+          confidence: String(classification.confidence),
+          reasoning: classification.reasoning,
+          sectorAnalysis: classification.sector_analysis,
+          riskLevel: classification.risk_level,
+          recommendedActions: JSON.stringify(classification.recommended_actions),
+          aiModel: "gpt-4",
+        });
+
+        await db.updateOrganizationOnboardingStatus(
+          input.organizationId,
+          "COMPLETED",
+          classification.classification,
+          classification.reasoning,
+          classification.confidence
+        );
+
+        return {
+          success: true,
+          classification: classification.classification,
+          confidence: classification.confidence,
+          riskLevel: classification.risk_level,
+          recommendations: recommendations,
+        };
+      }),
+
+    getClassification: protectedProcedure
+      .input(z.object({ organizationId: z.number() }))
+      .query(async ({ ctx, input }) => {
+        const org = await db.getOrganizationById(input.organizationId);
+        if (!org || org.userId !== ctx.user.id) {
+          throw new Error("Unauthorized");
+        }
+        return await db.getOnboardingClassification(input.organizationId);
       }),
   }),
 

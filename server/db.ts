@@ -588,3 +588,172 @@ export async function getTrainingCompletionById(id: number) {
 
   return result[0] || null;
 }
+
+
+// ============================================================================
+// ONBOARDING QUESTION HELPERS
+// ============================================================================
+
+export async function getOnboardingQuestions(stepNumber?: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  if (stepNumber !== undefined) {
+    return await db
+      .select()
+      .from(schema.onboardingQuestions)
+      .where(eq(schema.onboardingQuestions.stepNumber, stepNumber))
+      .orderBy(schema.onboardingQuestions.order);
+  }
+
+  return await db
+    .select()
+    .from(schema.onboardingQuestions)
+    .orderBy(schema.onboardingQuestions.order);
+}
+
+export async function getOnboardingQuestionById(questionId: string) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const result = await db
+    .select()
+    .from(schema.onboardingQuestions)
+    .where(eq(schema.onboardingQuestions.questionId, questionId))
+    .limit(1);
+
+  return result[0] || null;
+}
+
+export async function createOnboardingQuestion(
+  data: schema.InsertOnboardingQuestion
+): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(schema.onboardingQuestions).values(data);
+  return result[0].insertId;
+}
+
+// ============================================================================
+// ONBOARDING RESPONSE EXTENDED HELPERS
+// ============================================================================
+
+export async function getOnboardingResponseByQuestion(
+  organizationId: number,
+  questionId: string
+) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const result = await db
+    .select()
+    .from(schema.onboardingResponses)
+    .where(
+      and(
+        eq(schema.onboardingResponses.organizationId, organizationId),
+        eq(schema.onboardingResponses.questionId, questionId)
+      )
+    )
+    .limit(1);
+
+  return result[0] || null;
+}
+
+export async function updateOnboardingResponse(
+  organizationId: number,
+  questionId: string,
+  response: string
+): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+
+  await db
+    .update(schema.onboardingResponses)
+    .set({ response })
+    .where(
+      and(
+        eq(schema.onboardingResponses.organizationId, organizationId),
+        eq(schema.onboardingResponses.questionId, questionId)
+      )
+    );
+}
+
+// ============================================================================
+// ONBOARDING CLASSIFICATION HELPERS
+// ============================================================================
+
+export async function saveOnboardingClassification(
+  data: schema.InsertOnboardingClassification
+): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db
+    .insert(schema.onboardingClassifications)
+    .values(data);
+  return result[0].insertId;
+}
+
+export async function getOnboardingClassification(organizationId: number) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const result = await db
+    .select()
+    .from(schema.onboardingClassifications)
+    .where(
+      eq(schema.onboardingClassifications.organizationId, organizationId)
+    )
+    .orderBy(desc(schema.onboardingClassifications.createdAt))
+    .limit(1);
+
+  return result[0] || null;
+}
+
+export async function updateOnboardingClassification(
+  organizationId: number,
+  data: Partial<schema.OnboardingClassification>
+): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+
+  await db
+    .update(schema.onboardingClassifications)
+    .set(data)
+    .where(
+      eq(schema.onboardingClassifications.organizationId, organizationId)
+    );
+}
+
+// ============================================================================
+// ORGANIZATION ONBOARDING STATUS HELPERS
+// ============================================================================
+
+export async function updateOrganizationOnboardingStatus(
+  organizationId: number,
+  status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED",
+  classification?: "ESSENCIAL" | "IMPORTANTE",
+  classificationReason?: string,
+  classificationConfidence?: number
+): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+
+  const updateData: any = { onboardingStatus: status };
+
+  if (classification) {
+    updateData.classification = classification;
+  }
+  if (classificationReason) {
+    updateData.classificationReason = classificationReason;
+  }
+  if (classificationConfidence !== undefined) {
+    updateData.classificationConfidence = classificationConfidence;
+  }
+
+  await db
+    .update(schema.organizations)
+    .set(updateData)
+    .where(eq(schema.organizations.id, organizationId));
+}

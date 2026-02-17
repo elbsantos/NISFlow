@@ -374,3 +374,82 @@ export const trainingCompletions = mysqlTable("training_completions", {
 
 export type TrainingCompletion = typeof trainingCompletions.$inferSelect;
 export type InsertTrainingCompletion = typeof trainingCompletions.$inferInsert;
+
+// ============================================================================
+// 13. ONBOARDING QUESTIONS (Dynamic Questionnaire)
+// ============================================================================
+
+export const onboardingQuestions = mysqlTable("onboarding_questions", {
+  id: int("id").autoincrement().primaryKey(),
+  questionId: varchar("questionId", { length: 100 }).notNull().unique(),
+  stepNumber: int("stepNumber").notNull(),
+  category: varchar("category", { length: 100 }).notNull(),
+  question: text("question").notNull(),
+  description: text("description"),
+  questionType: mysqlEnum("questionType", [
+    "TEXT",
+    "MULTIPLE_CHOICE",
+    "YES_NO",
+    "RATING",
+    "TEXTAREA",
+  ])
+    .default("TEXT")
+    .notNull(),
+  options: longtext("options"), // JSON array of options
+  required: boolean("required").default(true).notNull(),
+  helpText: text("helpText"),
+  order: int("order").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type OnboardingQuestion = typeof onboardingQuestions.$inferSelect;
+export type InsertOnboardingQuestion = typeof onboardingQuestions.$inferInsert;
+
+// ============================================================================
+// 14. ONBOARDING LOGIC (Conditional Flow)
+// ============================================================================
+
+export const onboardingLogic = mysqlTable("onboarding_logic", {
+  id: int("id").autoincrement().primaryKey(),
+  fromQuestionId: varchar("fromQuestionId", { length: 100 }).notNull(),
+  toQuestionId: varchar("toQuestionId", { length: 100 }).notNull(),
+  condition: varchar("condition", { length: 255 }).notNull(), // e.g., "answer_equals_yes", "answer_contains_energy"
+  conditionValue: text("conditionValue"), // The value to match
+  order: int("order").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type OnboardingLogicRule = typeof onboardingLogic.$inferSelect;
+export type InsertOnboardingLogicRule = typeof onboardingLogic.$inferInsert;
+
+// ============================================================================
+// 15. ONBOARDING CLASSIFICATION RESULTS
+// ============================================================================
+
+export const onboardingClassifications = mysqlTable(
+  "onboarding_classifications",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    organizationId: int("organizationId")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    classification: mysqlEnum("classification", ["ESSENCIAL", "IMPORTANTE"])
+      .notNull(),
+    confidence: decimal("confidence", { precision: 3, scale: 2 }).notNull(),
+    reasoning: text("reasoning"),
+    sectorAnalysis: text("sectorAnalysis"),
+    riskLevel: mysqlEnum("riskLevel", ["BAIXO", "MEDIO", "ALTO"])
+      .default("MEDIO")
+      .notNull(),
+    recommendedActions: longtext("recommendedActions"), // JSON array
+    aiModel: varchar("aiModel", { length: 100 }),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  }
+);
+
+export type OnboardingClassification =
+  typeof onboardingClassifications.$inferSelect;
+export type InsertOnboardingClassification =
+  typeof onboardingClassifications.$inferInsert;
