@@ -15,13 +15,21 @@
 - [ ] Criar componentes base (cards, forms, buttons)
 - [ ] Implementar tema claro/escuro
 
-### Onboarding Inteligente
-- [ ] Criar fluxo de onboarding com questionário dinâmico
-- [ ] Implementar upload de documentos (PDF/DOCX)
-- [ ] Integrar IA para análise de documentos e classificação de entidade
-- [ ] Criar lógica de classificação (Essencial/Importante)
-- [ ] Personalizar percurso baseado na classificação
-- [ ] Implementar testes unitários para classificação
+### Onboarding Inteligente - Backend (Semana 1)
+- [x] Schema expandido (onboarding_questions, onboarding_logic, onboarding_classifications)
+- [x] Prompts de IA para classificação, análise e recomendações
+- [x] Helpers de IA (classifyOrganization, analyzeContext, generateRecommendations, scoreOnboardingProgress)
+- [x] Helpers de BD para onboarding
+- [x] Procedures tRPC (getQuestions, saveResponse, classifyOrganization, getClassification)
+- [x] Testes unitários (35 testes, 100% passando)
+
+### Onboarding Inteligente - Frontend (Semana 2)
+- [x] Componentes base (OnboardingCard, OnboardingProgress, ClassificationBadge, RecommendationCard)
+- [x] Hooks customizados (useOnboarding)
+- [x] Página de onboarding com wizard de 7 passos
+- [x] Página de resultados com classificação e recomendações
+- [x] Integração frontend-backend (tRPC)
+- [x] Rotas registradas no App.tsx
 
 ## Fase 2: Análise de Gap com IA
 
